@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://vnupchoemxegexxrrfzm.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>BV Fórmulas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<!-- BV Fórmulas — 02/12/2026 (Alexander: a CEO consulta as fórmulas aprovadas — T marcado em verde no Desenvolvimento —,
+     a dosagem de cada matéria-prima, os custos e a comparação entre elas).
+     Os dados chegam do Supabase CIFRADOS (formulas_ler, só com a permissão "formulas") e só abrem aqui, no aparelho,
+     com a senha de leitura (PBKDF2-SHA256 → AES-256-GCM, Web Crypto). Nada da fórmula é guardado no aparelho:
+     fica só na memória enquanto a página está aberta e some após 30 min sem uso. -->
+<style>
+:root{--fundo:#F4F5F7;--cartao:#FFFFFF;--borda:#E1E5EA;--linha:#EEF1F4;--texto:#17202B;--suave:#5B6673;--azul:#1F5FAD;--azulc:#EEF4FC;--verde:#1E6B3A;--verdec:#E3F4E8;--laranja:#A14B00;--laranjab:#E08A2E;--aviso:#8A4B00;--avisoc:#FFF4E0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px}
+h1,h2,.num{font-family:'Space Grotesk',Inter,sans-serif}
+button{font-family:inherit;font-size:14px;cursor:pointer}
+header{background:#17202B;color:#fff;padding:14px 20px}
+.cab{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.cab h1{margin:0;font-size:21px}.cab .sub{font-size:12.5px;color:#C9D1DB}
+.abas{display:flex;gap:6px;flex-wrap:wrap}
+.aba{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #5B6673;background:transparent;color:#fff;font-weight:600}
+.aba.on{background:#fff;color:#17202B;border-color:#fff}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.card{background:var(--cartao);border:1px solid var(--borda);border-radius:12px;padding:14px 16px}
+.card .r{font-size:12px;color:var(--suave);font-weight:600}.card .num{font-size:26px;font-weight:700}
+.barra-ferr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid #C9D1DB;background:#fff;color:var(--texto);font-weight:600;font-size:13px}
+.chip.on{background:#17202B;color:#fff;border-color:#17202B}
+input[type=search],select,input[type=password],input[type=email]{font:inherit;padding:9px 11px;border:1px solid #C9D1DB;border-radius:8px;background:#fff;color:var(--texto)}
+.duas{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.lista{flex:999 1 560px;min-width:0;background:var(--cartao);border:1px solid var(--borda);border-radius:12px;overflow:hidden}
+.ficha{flex:1 1 400px;min-width:0;background:var(--cartao);border:1px solid var(--borda);border-radius:12px;padding:16px}
+.lin{display:grid;grid-template-columns:40px minmax(0,1fr) auto 104px;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--linha)}
+.lin.cabl{background:#F8F9FB;font-size:12px;font-weight:600;color:var(--suave);padding:9px 14px}
+.lin.sel{background:var(--azulc)}
+.lin .abrir{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lin .abrir:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+.lin .p{font-weight:600}.lin .s{font-size:12px;color:var(--suave)}
+.selo{background:var(--verdec);color:var(--verde);font-weight:700;font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.custo{text-align:right;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px}
+.chk{display:flex;align-items:center;justify-content:center;min-height:44px}
+.chk input{width:19px;height:19px;accent-color:var(--azul)}
+.av{font-size:12.5px;color:var(--aviso);background:var(--avisoc);border:1px solid #F0C98A;border-radius:8px;padding:7px 10px}
+.secao{font-size:12px;font-weight:700;color:var(--suave);letter-spacing:.04em;margin:16px 0 8px;text-transform:uppercase}
+.bar{height:8px;background:var(--linha);border-radius:4px;margin-top:4px}.bar i{display:block;height:8px;border-radius:4px;background:var(--azul)}
+.tab{overflow-x:auto}.tab table{border-collapse:collapse;min-width:520px;width:100%;font-size:13px}
+.tab th{font-size:11.5px;color:var(--suave);text-align:right;font-weight:600;padding:6px 6px;border-bottom:1px solid var(--borda)}
+.tab td{padding:6px 6px;border-bottom:1px solid var(--linha);text-align:right}
+.tab th:first-child,.tab td:first-child{text-align:left}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--suave)}
+.vazio{padding:18px;color:var(--suave);font-size:14px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.mais{color:var(--laranja);font-weight:600}.menos{color:var(--azul);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(23,32,43,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.caixa{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px}
+.caixa h2{margin:0 0 4px;font-size:20px}.caixa label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.btn{min-height:44px;border-radius:8px;border:0;background:var(--azul);color:#fff;font-weight:700}
+.btn2{min-height:40px;border-radius:8px;border:1px solid #C9D1DB;background:#fff;color:var(--texto);font-weight:600;padding:0 12px}
+.err{font-size:13px;color:#B3261E;min-height:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17202B;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:20}
+@media (max-width:560px){.lin{grid-template-columns:36px minmax(0,1fr) 88px}.lin .colT{display:none}main{padding:14px 12px 30px}}
+</style>
+</head>
+<body>
+<header><div class="cab">
+  <div><h1>BV Fórmulas</h1><div class="sub">Argamassa Bela Vista · fórmulas aprovadas · só leitura</div></div>
+  <div class="abas" id="abas" style="display:none">
+    <button class="aba on" data-v="lista" type="button">Fórmulas</button>
+    <button class="aba" data-v="comparar" type="button" id="abaCmp">Comparar (0)</button>
+    <button class="aba" data-v="acessos" type="button" id="abaAce" style="display:none">Acessos</button>
+    <button class="aba" type="button" id="btnTravar" title="Fecha as fórmulas neste aparelho">Travar</button>
+    <button class="aba" type="button" id="btnSair">Sair</button>
+  </div>
+</div></header>
+
+<main id="app">
+  <div id="msg" class="vazio" style="display:none"></div>
+
+  <section id="v-lista" style="display:none">
+    <div class="cards" id="resumo"></div>
+    <div id="avisoGeral"></div>
+    <div class="barra-ferr" style="margin:12px 0">
+      <div id="fams" class="barra-ferr"></div>
+      <input type="search" id="busca" placeholder="Buscar produto ou matéria-prima" aria-label="Buscar" style="flex:1 1 200px;min-width:0">
+      <label style="font-size:13px;color:var(--suave);display:flex;align-items:center;gap:6px">Ordenar
+        <select id="ordem"><option value="prod">Produto</option><option value="caro">Maior custo</option><option value="barato">Menor custo</option><option value="data">Mais recentes</option></select></label>
+    </div>
+    <div class="duas">
+      <div class="lista" id="lista"></div>
+      <aside class="ficha" id="ficha"><div class="vazio">Toque numa fórmula para ver a dosagem de cada matéria-prima e onde está o custo. Marque duas ou mais para comparar.</div></aside>
+    </div>
+  </section>
+
+  <section id="v-comparar" style="display:none"></section>
+  <section id="v-acessos" style="display:none"></section>
+</main>
+
+<div class="modal" id="login"><div class="caixa" role="dialog" aria-labelledby="lgT">
+  <h2 id="lgT">Entrar</h2>
+  <div style="font-size:13px;color:var(--suave)">Use o mesmo login do Dashboard BV-Qualidade.</div>
+  <label>E-mail<input type="email" id="lgEmail" autocomplete="username"></label>
+  <label>Senha<input type="password" id="lgSenha" autocomplete="current-password"></label>
+  <div class="err" id="lgErr"></div>
+  <button class="btn" type="button" id="lgBtn">Entrar</button>
+</div></div>
+
+<div class="modal" id="chave"><div class="caixa" role="dialog" aria-labelledby="chT">
+  <h2 id="chT">Senha de leitura</h2>
+  <div style="font-size:13px;color:var(--suave)">As fórmulas chegam cifradas e só abrem com a senha de leitura (diferente do login). Ela não é guardada no aparelho.</div>
+  <label>Senha de leitura<input type="password" id="chSenha" autocomplete="off"></label>
+  <div class="err" id="chErr"></div>
+  <button class="btn" type="button" id="chBtn">Abrir as fórmulas</button>
+</div></div>
+
+<div class="modal" id="troca"><div class="caixa" role="dialog" aria-labelledby="trT">
+  <h2 id="trT">Trocar a senha</h2>
+  <div style="font-size:13px;color:var(--suave)" id="trEmail"></div>
+  <label>Senha atual<input type="password" id="trAtual" autocomplete="current-password"></label>
+  <label>Nova senha<input type="password" id="trNova" autocomplete="new-password"></label>
+  <label>Confirme a nova senha<input type="password" id="trConf" autocomplete="new-password"></label>
+  <div class="err" id="trErr"></div>
+  <button class="btn" type="button" id="trBtn">Trocar</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const SUPABASE_URL = 'https://vnupchoemxegexxrrfzm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_p1B077XEMOVGKjvmyewRQw_2bMVDnS3';   // chave pública (a mesma do Dashboard)
+const SESSAO_KEY = 'bv_sessao_sb';                                       // mesma sessão do Dashboard (mesmo endereço)
+const INATIVO_MS = 30 * 60 * 1000;
+let SESSAO = null, ACESSO = null, PERM = new Set();
+let D = null;                     // fórmulas abertas — SÓ na memória
+let PUB = null;                   // {pacote, n, publicado_em} cifrado
+const S = { fam: 'Todas', ordem: 'prod', q: '', sel: null, cmp: [], vista: 'lista' };
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const br = (v, c) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+const brl = (v, c) => 'R$ ' + br(v, c == null ? 2 : c);
+const sinal = (v, c) => (v >= 0 ? '+' : '−') + 'R$ ' + br(Math.abs(v), c == null ? 2 : c);
+const dataBR = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+const quando = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { el.style.display = 'none'; }, 3500); }
+const abrir = (id) => { $(id).style.display = 'flex'; }, fechar = (id) => { $(id).style.display = 'none'; };
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+
+/* ══ login (igual ao Dashboard) ══ */
+try { SESSAO = JSON.parse(lsGet(SESSAO_KEY) || 'null'); } catch (e) { SESSAO = null; }
+function gravarSessao(s) { SESSAO = s; lsSet(SESSAO_KEY, s ? JSON.stringify(s) : null); }
+async function authToken(corpo, grant) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(corpo) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || !j.access_token) { const e = new Error(j.error_description || j.msg || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || '' };
+}
+let _renov = null;
+async function tokenValido() {
+  if (!SESSAO || !SESSAO.access_token) return null;
+  if (Date.now() < (SESSAO.expires_at || 0) - 60000) return SESSAO.access_token;
+  if (!_renov) _renov = (async () => {
+    try { const s = await authToken({ refresh_token: SESSAO.refresh_token }, 'refresh_token'); if (!s.email) s.email = SESSAO.email; gravarSessao(s); return s.access_token; }
+    catch (e) { if (e.status >= 400 && e.status < 500) gravarSessao(null); return null; }
+    finally { setTimeout(() => { _renov = null; }, 0); }
+  })();
+  return _renov;
+}
+async function api(caminho, opc) {
+  opc = opc || {};
+  for (let t = 0; t < 2; t++) {
+    const tk = await tokenValido(); if (!tk) { pedirLogin('Sua sessão expirou. Entre de novo.'); throw new Error('Entre de novo.'); }
+    const r = await fetch(SUPABASE_URL + caminho, { method: opc.method || 'GET', headers: Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + tk }, opc.headers || {}), body: opc.body });
+    if (r.status === 401 && t === 0) { SESSAO.expires_at = 0; continue; }
+    if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.msg || ''; } catch (e) {} const er = new Error(m || ('HTTP ' + r.status)); er.status = r.status; throw er; }
+    return r;
+  }
+  pedirLogin('Sua sessão expirou. Entre de novo.'); throw new Error('Entre de novo.');
+}
+function pedirLogin(m) { gravarSessao(null); $('lgErr').textContent = m || ''; abrir('login'); setTimeout(() => $('lgEmail').focus(), 50); }
+async function entrar() {
+  const email = $('lgEmail').value.trim(), senha = $('lgSenha').value;
+  if (!email || !senha) { $('lgErr').textContent = 'Preencha e-mail e senha.'; return; }
+  $('lgBtn').disabled = true; $('lgErr').textContent = 'Entrando…';
+  try { gravarSessao(await authToken({ email, password: senha }, 'password')); $('lgSenha').value = ''; fechar('login'); await iniciar(); }
+  catch (e) { $('lgErr').textContent = (e.status === 400 || e.status === 401) ? 'E-mail ou senha incorretos.' : (e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível entrar agora.'); }
+  finally { $('lgBtn').disabled = false; }
+}
+async function sair() {
+  const tk = SESSAO && SESSAO.access_token; travar(); gravarSessao(null);
+  try { if (tk) await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + tk } }); } catch (e) {}
+  location.reload();
+}
+async function trocaConfirmar() {
+  const atual = $('trAtual').value, nova = $('trNova').value, conf = $('trConf').value, err = $('trErr');
+  if (!atual || !nova || !conf) { err.textContent = 'Preencha os três campos.'; return; }
+  if (nova.length < 8) { err.textContent = 'A nova senha precisa ter pelo menos 8 caracteres.'; return; }
+  if (nova !== conf) { err.textContent = 'A confirmação não bate com a nova senha.'; return; }
+  if (nova === atual) { err.textContent = 'A nova senha precisa ser diferente da atual.'; return; }
+  $('trBtn').disabled = true; err.textContent = 'Conferindo…';
+  try {
+    let s; try { s = await authToken({ email: SESSAO.email, password: atual }, 'password'); } catch (e) { err.textContent = 'Senha atual incorreta.'; return; }
+    gravarSessao(s);
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ password: nova }) });
+    if (!r.ok) { err.textContent = 'Não foi possível trocar a senha (use letras e números).'; return; }
+    try { await api('/functions/v1/acessos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'senha_trocada' }) }); } catch (e) {}
+    fechar('troca'); toast('Senha trocada.'); await carregarPacote();
+  } finally { $('trBtn').disabled = false; }
+}
+
+/* ══ pacote cifrado → senha de leitura ══ */
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function decifrar(p, senha) {
+  const sub = crypto.subtle, te = new TextEncoder();
+  const base = await sub.importKey('raw', te.encode(senha), 'PBKDF2', false, ['deriveKey']);
+  const chave = await sub.deriveKey({ name: 'PBKDF2', salt: b64(p.sal), iterations: p.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const txt = await sub.decrypt({ name: 'AES-GCM', iv: b64(p.iv), additionalData: te.encode(p.aad) }, chave, b64(p.dados));
+  return JSON.parse(new TextDecoder().decode(txt));
+}
+async function carregarPacote() {
+  msg('Buscando as fórmulas…');
+  let j;
+  try { j = await (await api('/rest/v1/rpc/formulas_ler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json(); }
+  catch (e) { msg(e.status === 403 || /permiss/i.test(e.message) ? 'Seu usuário não tem acesso ao BV Fórmulas. Peça ao Alexander.' : 'Não foi possível buscar as fórmulas: ' + e.message); return; }
+  if (!j || !j.pacote) { msg('Ainda não há fórmulas publicadas. O laboratório envia de hora em hora (7h às 18h).'); return; }
+  PUB = j; msg(''); $('chErr').textContent = ''; abrir('chave'); setTimeout(() => $('chSenha').focus(), 50);
+}
+async function abrirComSenha() {
+  const s = $('chSenha').value; if (!s) { $('chErr').textContent = 'Digite a senha de leitura.'; return; }
+  $('chBtn').disabled = true; $('chErr').textContent = 'Abrindo…';
+  try { D = await decifrar(PUB.pacote, s); $('chSenha').value = ''; fechar('chave'); mostrar(); }
+  catch (e) { D = null; $('chErr').textContent = 'Senha de leitura incorreta.'; }
+  finally { $('chBtn').disabled = false; }
+}
+function travar() { D = null; S.sel = null; S.cmp = []; ['v-lista', 'v-comparar', 'v-acessos'].forEach((v) => { $(v).style.display = 'none'; $(v === 'v-lista' ? 'lista' : v).innerHTML = ''; }); $('ficha').innerHTML = ''; }
+let _ult = Date.now();
+['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, () => { _ult = Date.now(); }, { passive: true }));
+setInterval(() => { if (D && Date.now() - _ult > INATIVO_MS) { travar(); toast('Fechado por inatividade.'); if (PUB) { $('chErr').textContent = 'Fechado após 30 min sem uso.'; abrir('chave'); } } }, 30000);
+function msg(t) { $('msg').style.display = t ? 'block' : 'none'; $('msg').textContent = t || ''; }
+
+/* ══ telas ══ */
+function mostrar() {
+  $('abas').style.display = 'flex'; $('abaAce').style.display = PERM.has('usuarios') ? '' : 'none';
+  irPara(S.vista);
+}
+function irPara(v) {
+  S.vista = v;
+  document.querySelectorAll('.aba[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  ['lista', 'comparar', 'acessos'].forEach((x) => { $('v-' + x).style.display = x === v ? '' : 'none'; });
+  if (!D) return;
+  if (v === 'lista') desenharLista(); else if (v === 'comparar') desenharComparar(); else desenharAcessos();
+}
+const F = () => (D && D.formulas) || [];
+const chaveF = (f) => f.cartucho + '|' + f.produto + '|' + f.t;
+function rotuloT(f) { return f.t + (f.revisao != null ? ' · Rev' + String(f.revisao).padStart(2, '0') : ''); }
+function desenharLista() {
+  const L0 = F(), cot = D.cotacao;
+  $('resumo').innerHTML = [
+    ['Fórmulas aprovadas', L0.length], ['Famílias', new Set(L0.map((f) => f.familia)).size],
+    ['Cotação do dólar', cot ? brl(cot.valor, 4) : '—'], ['Atualizado em', PUB && PUB.publicado_em ? quando(PUB.publicado_em) : '—'],
+  ].map(([r, v]) => `<div class="card"><div class="r">${r}</div><div class="num">${esc(v)}</div></div>`).join('');
+  const nFalta = L0.filter((f) => f.faltaPreco.length).length;
+  $('avisoGeral').innerHTML = nFalta ? `<div class="av" style="margin-top:12px">⚠ ${nFalta} fórmula${nFalta > 1 ? 's têm' : ' tem'} matéria-prima sem preço no cadastro — o custo delas aparece incompleto (marcado com ⚠).</div>` : '';
+  const fams = ['Todas'].concat([...new Set(L0.map((f) => f.familia))].sort((a, b) => a.localeCompare(b, 'pt-BR')));
+  if (!fams.includes(S.fam)) S.fam = 'Todas';
+  $('fams').innerHTML = fams.map((n) => `<button type="button" class="chip${S.fam === n ? ' on' : ''}" data-fam="${esc(n)}">${esc(n)}</button>`).join('');
+  const q = norm(S.q);
+  let L = L0.filter((f) => (S.fam === 'Todas' || f.familia === S.fam) && (!q || norm(f.produto + ' ' + f.familia + ' ' + f.composicao.map((c) => c.nome + ' ' + c.mp).join(' ')).includes(q)));
+  const por = { prod: (a, b) => a.produto.localeCompare(b.produto, 'pt-BR') || a.t.localeCompare(b.t), caro: (a, b) => b.custoKg - a.custoKg, barato: (a, b) => a.custoKg - b.custoKg, data: (a, b) => String(b.aprovadaEm).localeCompare(String(a.aprovadaEm)) };
+  L = L.slice().sort(por[S.ordem] || por.prod);
+  $('lista').innerHTML = `<div class="lin cabl"><span></span><span>Produto · família</span><span class="colT">Fórmula</span><span style="text-align:right">R$/kg</span></div>`
+    + (L.length ? L.map((f) => { const k = chaveF(f);
+      return `<div class="lin${S.sel === k ? ' sel' : ''}">
+        <label class="chk"><input type="checkbox" data-cmp="${esc(k)}" ${S.cmp.includes(k) ? 'checked' : ''} aria-label="Comparar ${esc(f.produto)} ${esc(f.t)}"></label>
+        <button type="button" class="abrir" data-abrir="${esc(k)}"><span class="p">${esc(f.produto)}</span><span class="s">${esc(f.t)} · ${esc(f.familia)}${f.aprovadaEm ? ' · aprovada em ' + dataBR(f.aprovadaEm) : ''}</span></button>
+        <span class="colT"><span class="selo">✓ ${esc(rotuloT(f))}</span></span>
+        <span class="custo">${f.faltaPreco.length ? '<span title="custo incompleto">⚠ </span>' : ''}${brl(f.custoKg)}</span></div>`; }).join('')
+      : '<div class="vazio">Nenhuma fórmula com esse filtro.</div>');
+  desenharFicha();
+  $('abaCmp').textContent = `Comparar (${S.cmp.length})`;
+}
+function desenharFicha() {
+  const f = F().find((x) => chaveF(x) === S.sel);
+  if (!f) { $('ficha').innerHTML = '<div class="vazio">Toque numa fórmula para ver a dosagem de cada matéria-prima e onde está o custo. Marque duas ou mais para comparar.</div>'; return; }
+  const comPreco = f.composicao.filter((c) => c.contribKg > 0).sort((a, b) => b.contribKg - a.contribKg), mx = Math.max(0.0001, ...comPreco.map((c) => c.contribKg));
+  const soma = f.composicao.reduce((s, c) => s + c.pct, 0);
+  $('ficha').innerHTML = `
+    <div style="font-size:12px;color:var(--suave);font-weight:600">${esc(f.familia)} · fórmula ${esc(rotuloT(f))}${f.aprovadaEm ? ' · aprovada em ' + dataBR(f.aprovadaEm) : ''}</div>
+    <h2 style="margin:2px 0 6px;font-size:22px">${esc(f.produto)}</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:#3A4552">
+      <span>Custo <b class="num" style="font-size:19px;color:var(--texto)">${brl(f.custoKg)}/kg</b></span>
+      ${f.pesoEmbalagemKg ? `<span>Embalagem ${br(f.pesoEmbalagemKg, f.pesoEmbalagemKg % 1 ? 1 : 0)} kg: <b class="num" style="font-size:19px;color:var(--texto)">${brl(f.custoEmbalagem)}</b></span>` : '<span style="color:var(--suave)">sem peso de embalagem na receita</span>'}
+    </div>
+    ${f.faltaPreco.length ? `<div class="av" style="margin-top:10px">⚠ Custo incompleto — sem preço no cadastro: ${f.faltaPreco.map(esc).join(', ')}</div>` : ''}
+    <div class="secao">Onde está o custo</div>
+    ${comPreco.slice(0, 8).map((c) => `<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${esc(c.nome)}</span><b>${brl(c.contribKg, 3)}</b></div><div class="bar"><i style="width:${Math.max(2, c.contribKg / mx * 100).toFixed(0)}%"></i></div></div>`).join('') || '<div class="vazio" style="padding:4px 0">Nenhuma matéria-prima com preço.</div>'}
+    ${comPreco.length > 8 ? `<div style="font-size:12px;color:var(--suave)">+ ${comPreco.length - 8} com menos peso no custo (na tabela abaixo)</div>` : ''}
+    <div class="secao">Composição completa — dosagem de cada matéria-prima</div>
+    <div class="tab"><table><thead><tr><th>Matéria-prima</th><th>%</th><th>kg/tonelada</th><th>R$/kg MP</th><th>no custo</th></tr></thead><tbody>
+      ${f.composicao.map((c) => `<tr><td>${esc(c.nome)}<div class="mono">${esc(c.mp)}${c.funcao ? ' · ' + esc(c.funcao) : ''}</div></td><td><b>${br(c.pct, c.pct < 1 ? 3 : 2)}</b></td><td>${br(c.pct * 10, c.pct < 1 ? 2 : 1)}</td>
+        <td>${c.precoKg ? brl(c.precoKg) + (c.moeda === 'USD' ? `<div class="mono">US$ ${br(c.precoUsd, 2)}</div>` : '') : '<span title="sem preço">⚠</span>'}</td><td>${c.precoKg ? brl(c.contribKg, 3) : '—'}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td><b>${br(soma, 2)}</b></td><td>${br(soma * 10, 1)}</td><td></td><td><b>${brl(f.custoKg, 3)}</b></td></tr>
+    </tbody></table></div>`;
+}
+function desenharComparar() {
+  const C = S.cmp.map((k) => F().find((f) => chaveF(f) === k)).filter(Boolean), el = $('v-comparar');
+  if (C.length < 2) { el.innerHTML = '<div class="card vazio">Marque pelo menos duas fórmulas na lista (a caixinha à esquerda) para comparar. Até quatro.</div>'; return; }
+  const b0 = C[0];
+  let h = `<div class="cmp">${C.map((f, i) => { const d = f.custoKg - b0.custoKg;
+    return `<div class="card"><div class="r">${esc(f.familia)} · ${esc(rotuloT(f))}</div><div style="font-weight:700;margin:2px 0 6px">${esc(f.produto)}</div>
+      <div class="num">${brl(f.custoKg)}<span style="font-size:13px;color:var(--suave)"> /kg</span></div>
+      ${f.pesoEmbalagemKg ? `<div style="font-size:13px;color:var(--suave)">${brl(f.custoEmbalagem)} por embalagem de ${br(f.pesoEmbalagemKg, 0)} kg</div>` : ''}
+      <div style="font-size:13px;margin-top:4px" class="${i === 0 ? '' : d >= 0 ? 'mais' : 'menos'}">${i === 0 ? 'referência' : sinal(d) + '/kg (' + (b0.custoKg ? br((f.custoKg / b0.custoKg - 1) * 100, 1) + '%' : '—') + ')'}</div>
+      ${f.faltaPreco.length ? '<div style="font-size:12px;color:var(--aviso);margin-top:4px">⚠ custo incompleto</div>' : ''}
+      <button type="button" class="btn2" style="margin-top:8px" data-tirar="${esc(chaveF(f))}">Tirar</button></div>`; }).join('')}</div>`;
+  for (const f of C.slice(1)) {
+    const ks = new Map();
+    const add = (lst, s) => lst.forEach((c) => { const k = c.mp || c.nome; const o = ks.get(k) || { nome: c.nome, mp: c.mp, a: 0, b: 0, pa: 0, pb: 0 }; o[s] += c.contribKg; o['p' + s] += c.pct; ks.set(k, o); });
+    add(b0.composicao, 'a'); add(f.composicao, 'b');
+    const P = [...ks.values()].map((o) => Object.assign(o, { d: o.b - o.a })).filter((o) => Math.abs(o.d) >= 0.0005 || Math.abs(o.pb - o.pa) >= 0.001).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+    const mx = Math.max(0.0001, ...P.map((o) => Math.abs(o.d)));
+    h += `<div class="card" style="margin-top:12px"><h2 style="margin:0;font-size:17px">De onde vem a diferença</h2>
+      <div style="font-size:13px;color:var(--suave);margin:2px 0 10px">${esc(f.produto)} ${esc(f.t)} comparado com ${esc(b0.produto)} ${esc(b0.t)}: <b class="${f.custoKg - b0.custoKg >= 0 ? 'mais' : 'menos'}">${sinal(f.custoKg - b0.custoKg, 3)} por kg</b></div>
+      <div class="tab"><table><thead><tr><th>Matéria-prima</th><th>% ${esc(b0.t)}</th><th>% ${esc(f.t)}</th><th>efeito no custo</th></tr></thead><tbody>
+      ${P.map((o) => `<tr><td>${esc(o.nome)}<div class="bar" style="max-width:220px"><i style="width:${(Math.abs(o.d) / mx * 100).toFixed(0)}%;background:${o.d >= 0 ? 'var(--laranjab)' : 'var(--azul)'}"></i></div></td>
+        <td>${o.pa ? br(o.pa, 3) : '—'}</td><td>${o.pb ? br(o.pb, 3) : '—'}</td><td class="${o.d >= 0 ? 'mais' : 'menos'}">${Math.abs(o.d) >= 0.0005 ? sinal(o.d, 3) : '—'}</td></tr>`).join('')}
+      </tbody></table></div><div style="font-size:12px;color:var(--suave);margin-top:6px">Laranja = encarece · azul = barateia, em R$ por kg.</div></div>`;
+  }
+  el.innerHTML = h;
+}
+async function desenharAcessos() {
+  const el = $('v-acessos'); el.innerHTML = '<div class="card vazio">Carregando…</div>';
+  try {
+    const L = await (await api('/rest/v1/rpc/formulas_acessos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+    el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px;font-size:17px">Quem abriu o BV Fórmulas</h2><div class="tab"><table><thead><tr><th>Quando</th><th>Quem</th></tr></thead><tbody>
+      ${(L || []).map((x) => `<tr><td>${esc(quando(x.em))}</td><td style="text-align:right">${esc(x.por)}</td></tr>`).join('') || '<tr><td colspan="2">Nenhum acesso ainda.</td></tr>'}</tbody></table></div></div>`;
+  } catch (e) { el.innerHTML = `<div class="card vazio">Não foi possível carregar: ${esc(e.message)}</div>`; }
+}
+
+/* ══ eventos ══ */
+$('lgBtn').onclick = entrar; $('lgSenha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+$('chBtn').onclick = abrirComSenha; $('chSenha').addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirComSenha(); });
+$('trBtn').onclick = trocaConfirmar;
+$('btnSair').onclick = sair;
+$('btnTravar').onclick = () => { travar(); if (PUB) { $('chErr').textContent = ''; abrir('chave'); } };
+document.querySelectorAll('.aba[data-v]').forEach((b) => { b.onclick = () => irPara(b.dataset.v); });
+$('busca').addEventListener('input', (e) => { S.q = e.target.value; desenharLista(); });
+$('ordem').addEventListener('change', (e) => { S.ordem = e.target.value; desenharLista(); });
+document.addEventListener('click', (e) => {
+  const fa = e.target.closest('[data-fam]'); if (fa) { S.fam = fa.dataset.fam; desenharLista(); return; }
+  const ab = e.target.closest('[data-abrir]'); if (ab) { S.sel = ab.dataset.abrir; desenharLista(); if (innerWidth < 900) $('ficha').scrollIntoView({ behavior: 'smooth' }); return; }
+  const ti = e.target.closest('[data-tirar]'); if (ti) { S.cmp = S.cmp.filter((k) => k !== ti.dataset.tirar); $('abaCmp').textContent = `Comparar (${S.cmp.length})`; desenharComparar(); }
+});
+document.addEventListener('change', (e) => {
+  const c = e.target.closest('[data-cmp]'); if (!c) return;
+  const k = c.dataset.cmp;
+  if (c.checked) { if (S.cmp.length >= 4) { c.checked = false; toast('Compare até 4 fórmulas.'); return; } S.cmp.push(k); }
+  else S.cmp = S.cmp.filter((x) => x !== k);
+  $('abaCmp').textContent = `Comparar (${S.cmp.length})`;
+});
+
+/* ══ início ══ */
+async function iniciar() {
+  if (!SESSAO || !(await tokenValido())) { pedirLogin(''); return; }
+  try { const j = await (await api('/rest/v1/acesso_usuarios?select=*')).json(); ACESSO = j[0] || null; } catch (e) { ACESSO = null; }
+  PERM = new Set(ACESSO && ACESSO.ativo ? (ACESSO.permissoes || []) : []);
+  $('abas').style.display = 'flex'; $('abaAce').style.display = 'none';
+  document.querySelectorAll('.aba[data-v]').forEach((b) => { b.style.display = 'none'; }); $('abaAce').style.display = 'none';
+  if (!PERM.has('formulas')) { msg('Seu usuário (' + (SESSAO.email || '') + ') não tem acesso ao BV Fórmulas. Peça ao Alexander.'); return; }
+  document.querySelectorAll('.aba[data-v]').forEach((b) => { b.style.display = ''; }); $('abaAce').style.display = PERM.has('usuarios') ? '' : 'none';
+  if (ACESSO && ACESSO.troca_senha) { $('trEmail').textContent = SESSAO.email || ''; $('trErr').textContent = 'Primeiro acesso: troque a senha provisória por uma sua.'; abrir('troca'); return; }
+  await carregarPacote();
+}
+iniciar();
+</script>
+</body>
+</html>
