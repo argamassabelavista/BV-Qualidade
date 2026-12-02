@@ -39,6 +39,9 @@ input[type=search],select,input[type=password],input[type=email]{font:inherit;pa
 .lin{display:grid;grid-template-columns:40px minmax(0,1fr) auto 104px;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--linha)}
 .lin.cabl{background:#F8F9FB;font-size:12px;font-weight:600;color:var(--suave);padding:9px 14px}
 .lin.sel{background:var(--azulc)}
+.grupo{padding:10px 14px 6px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;background:#F8F9FB;border-bottom:1px solid var(--borda)}
+.subgrupo{padding:8px 14px 4px 54px;font-size:12px;font-weight:700;color:var(--suave);letter-spacing:.03em;text-transform:uppercase;border-bottom:1px solid var(--linha)}
+#linhas .chip{min-height:34px;font-size:12.5px;background:#F8F9FB}#linhas .chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
 .lin .abrir{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
 .lin .abrir:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
 .lin .p{font-weight:600}.lin .s{font-size:12px;color:var(--suave)}
@@ -86,7 +89,8 @@ input[type=search],select,input[type=password],input[type=email]{font:inherit;pa
     <div class="cards" id="resumo"></div>
     <div id="avisoGeral"></div>
     <div class="barra-ferr" style="margin:12px 0">
-      <div id="fams" class="barra-ferr"></div>
+      <div id="fams" class="barra-ferr" style="flex:1 1 100%"></div>
+      <div id="linhas" class="barra-ferr" style="flex:1 1 100%"></div>
       <input type="search" id="busca" placeholder="Buscar produto ou matéria-prima" aria-label="Buscar" style="flex:1 1 200px;min-width:0">
       <label style="font-size:13px;color:var(--suave);display:flex;align-items:center;gap:6px">Ordenar
         <select id="ordem"><option value="prod">Produto</option><option value="caro">Maior custo</option><option value="barato">Menor custo</option><option value="data">Mais recentes</option></select></label>
@@ -138,7 +142,7 @@ const INATIVO_MS = 30 * 60 * 1000;
 let SESSAO = null, ACESSO = null, PERM = new Set();
 let D = null;                     // fórmulas abertas — SÓ na memória
 let PUB = null;                   // {pacote, n, publicado_em} cifrado
-const S = { fam: 'Todas', ordem: 'prod', q: '', sel: null, cmp: [], vista: 'lista' };
+const S = { cart: 'Todas', linha: 'Todas', ordem: 'prod', q: '', sel: null, cmp: [], vista: 'lista' };
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -257,28 +261,44 @@ function irPara(v) {
   if (v === 'lista') desenharLista(); else if (v === 'comparar') desenharComparar(); else desenharAcessos();
 }
 const F = () => (D && D.formulas) || [];
+// 02/12/2026: organizado pelos cartuchos do Desenvolvimento; a linha (linha_produto) é a subdivisão dentro do cartucho
+const nomeCart = (c) => { const s = String(c || '').replace(/^\s*produtos\s+bela\s+vista\s+/i, '').replace(/\s+/g, ' ').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : '(sem nome)'; };
+const linhaDe = (f) => (f.familia && f.familia !== f.cartucho ? String(f.familia).trim() : '');
+const origem = (f) => nomeCart(f.cartucho) + (linhaDe(f) ? ' · ' + linhaDe(f) : '');
+const ordTxt = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
 const chaveF = (f) => f.cartucho + '|' + f.produto + '|' + f.t;
 function rotuloT(f) { return f.t + (f.revisao != null ? ' · Rev' + String(f.revisao).padStart(2, '0') : ''); }
 function desenharLista() {
   const L0 = F(), cot = D.cotacao;
   $('resumo').innerHTML = [
-    ['Fórmulas aprovadas', L0.length], ['Famílias', new Set(L0.map((f) => f.familia)).size],
+    ['Fórmulas aprovadas', L0.length], ['Cartuchos', new Set(L0.map((f) => f.cartucho)).size],
     ['Cotação do dólar', cot ? brl(cot.valor, 4) : '—'], ['Atualizado em', PUB && PUB.publicado_em ? quando(PUB.publicado_em) : '—'],
   ].map(([r, v]) => `<div class="card"><div class="r">${r}</div><div class="num">${esc(v)}</div></div>`).join('');
   const nFalta = L0.filter((f) => f.faltaPreco.length).length;
   $('avisoGeral').innerHTML = nFalta ? `<div class="av" style="margin-top:12px">⚠ ${nFalta} fórmula${nFalta > 1 ? 's têm' : ' tem'} matéria-prima sem preço no cadastro — o custo delas aparece incompleto (marcado com ⚠).</div>` : '';
-  const fams = ['Todas'].concat([...new Set(L0.map((f) => f.familia))].sort((a, b) => a.localeCompare(b, 'pt-BR')));
-  if (!fams.includes(S.fam)) S.fam = 'Todas';
-  $('fams').innerHTML = fams.map((n) => `<button type="button" class="chip${S.fam === n ? ' on' : ''}" data-fam="${esc(n)}">${esc(n)}</button>`).join('');
+  const carts = [...new Set(L0.map((f) => f.cartucho))].sort((a, b) => ordTxt(nomeCart(a), nomeCart(b)));
+  if (S.cart !== 'Todas' && !carts.includes(S.cart)) S.cart = 'Todas';
+  $('fams').innerHTML = ['Todas'].concat(carts).map((c) => `<button type="button" class="chip${S.cart === c ? ' on' : ''}" data-cart="${esc(c)}">${esc(c === 'Todas' ? 'Todos os cartuchos' : nomeCart(c))} <span style="opacity:.6">${c === 'Todas' ? L0.length : L0.filter((f) => f.cartucho === c).length}</span></button>`).join('');
+  const linhas = S.cart === 'Todas' ? [] : [...new Set(L0.filter((f) => f.cartucho === S.cart).map(linhaDe).filter(Boolean))].sort(ordTxt);
+  if (S.linha !== 'Todas' && !linhas.includes(S.linha)) S.linha = 'Todas';
+  $('linhas').innerHTML = linhas.length ? ['Todas'].concat(linhas).map((l) => `<button type="button" class="chip${S.linha === l ? ' on' : ''}" data-linha="${esc(l)}">${esc(l === 'Todas' ? 'Todas as linhas' : l)}</button>`).join('') : '';
+  $('linhas').style.display = linhas.length ? '' : 'none';
   const q = norm(S.q);
-  let L = L0.filter((f) => (S.fam === 'Todas' || f.familia === S.fam) && (!q || norm(f.produto + ' ' + f.familia + ' ' + f.composicao.map((c) => c.nome + ' ' + c.mp).join(' ')).includes(q)));
-  const por = { prod: (a, b) => a.produto.localeCompare(b.produto, 'pt-BR') || a.t.localeCompare(b.t), caro: (a, b) => b.custoKg - a.custoKg, barato: (a, b) => a.custoKg - b.custoKg, data: (a, b) => String(b.aprovadaEm).localeCompare(String(a.aprovadaEm)) };
+  let L = L0.filter((f) => (S.cart === 'Todas' || f.cartucho === S.cart) && (S.linha === 'Todas' || linhaDe(f) === S.linha)
+    && (!q || norm(f.produto + ' ' + nomeCart(f.cartucho) + ' ' + linhaDe(f) + ' ' + f.composicao.map((c) => c.nome + ' ' + c.mp).join(' ')).includes(q)));
+  const por = { prod: (a, b) => ordTxt(nomeCart(a.cartucho), nomeCart(b.cartucho)) || ordTxt(linhaDe(a), linhaDe(b)) || ordTxt(a.produto, b.produto) || ordTxt(a.t, b.t), caro: (a, b) => b.custoKg - a.custoKg, barato: (a, b) => a.custoKg - b.custoKg, data: (a, b) => String(b.aprovadaEm).localeCompare(String(a.aprovadaEm)) };
   L = L.slice().sort(por[S.ordem] || por.prod);
-  $('lista').innerHTML = `<div class="lin cabl"><span></span><span>Produto · família</span><span class="colT">Fórmula</span><span style="text-align:right">R$/kg</span></div>`
+  const agrupar = S.ordem === 'prod';   // ordenado por custo ou data: lista corrida (o ranking não se quebra em grupos)
+  let gAnt = null, lAnt = null;
+  const titulo = (f) => { if (!agrupar) return ''; let h = '';
+    if (f.cartucho !== gAnt) { gAnt = f.cartucho; lAnt = null; if (S.cart === 'Todas') h += `<div class="grupo">${esc(nomeCart(f.cartucho))}</div>`; }
+    const ln = linhaDe(f); if (ln && ln !== lAnt && S.linha === 'Todas') { lAnt = ln; h += `<div class="subgrupo">${esc(ln)}</div>`; }
+    return h; };
+  $('lista').innerHTML = `<div class="lin cabl"><span></span><span>Produto · ${agrupar ? 'fórmula' : 'cartucho'}</span><span class="colT">Fórmula</span><span style="text-align:right">R$/kg</span></div>`
     + (L.length ? L.map((f) => { const k = chaveF(f);
-      return `<div class="lin${S.sel === k ? ' sel' : ''}">
+      return titulo(f) + `<div class="lin${S.sel === k ? ' sel' : ''}">
         <label class="chk"><input type="checkbox" data-cmp="${esc(k)}" ${S.cmp.includes(k) ? 'checked' : ''} aria-label="Comparar ${esc(f.produto)} ${esc(f.t)}"></label>
-        <button type="button" class="abrir" data-abrir="${esc(k)}"><span class="p">${esc(f.produto)}</span><span class="s">${esc(f.t)} · ${esc(f.familia)}${f.aprovadaEm ? ' · aprovada em ' + dataBR(f.aprovadaEm) : ''}</span></button>
+        <button type="button" class="abrir" data-abrir="${esc(k)}"><span class="p">${esc(f.produto)}</span><span class="s">${esc(f.t)}${agrupar ? '' : ' · ' + esc(origem(f))}${f.aprovadaEm ? ' · aprovada em ' + dataBR(f.aprovadaEm) : ''}</span></button>
         <span class="colT"><span class="selo">✓ ${esc(rotuloT(f))}</span></span>
         <span class="custo">${f.faltaPreco.length ? '<span title="custo incompleto">⚠ </span>' : ''}${brl(f.custoKg)}</span></div>`; }).join('')
       : '<div class="vazio">Nenhuma fórmula com esse filtro.</div>');
@@ -291,7 +311,7 @@ function desenharFicha() {
   const comPreco = f.composicao.filter((c) => c.contribKg > 0).sort((a, b) => b.contribKg - a.contribKg), mx = Math.max(0.0001, ...comPreco.map((c) => c.contribKg));
   const soma = f.composicao.reduce((s, c) => s + c.pct, 0);
   $('ficha').innerHTML = `
-    <div style="font-size:12px;color:var(--suave);font-weight:600">${esc(f.familia)} · fórmula ${esc(rotuloT(f))}${f.aprovadaEm ? ' · aprovada em ' + dataBR(f.aprovadaEm) : ''}</div>
+    <div style="font-size:12px;color:var(--suave);font-weight:600">${esc(origem(f))} · fórmula ${esc(rotuloT(f))}${f.aprovadaEm ? ' · aprovada em ' + dataBR(f.aprovadaEm) : ''}</div>
     <h2 style="margin:2px 0 6px;font-size:22px">${esc(f.produto)}</h2>
     <div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:#3A4552">
       <span>Custo <b class="num" style="font-size:19px;color:var(--texto)">${brl(f.custoKg)}/kg</b></span>
@@ -313,7 +333,7 @@ function desenharComparar() {
   if (C.length < 2) { el.innerHTML = '<div class="card vazio">Marque pelo menos duas fórmulas na lista (a caixinha à esquerda) para comparar. Até quatro.</div>'; return; }
   const b0 = C[0];
   let h = `<div class="cmp">${C.map((f, i) => { const d = f.custoKg - b0.custoKg;
-    return `<div class="card"><div class="r">${esc(f.familia)} · ${esc(rotuloT(f))}</div><div style="font-weight:700;margin:2px 0 6px">${esc(f.produto)}</div>
+    return `<div class="card"><div class="r">${esc(origem(f))} · ${esc(rotuloT(f))}</div><div style="font-weight:700;margin:2px 0 6px">${esc(f.produto)}</div>
       <div class="num">${brl(f.custoKg)}<span style="font-size:13px;color:var(--suave)"> /kg</span></div>
       ${f.pesoEmbalagemKg ? `<div style="font-size:13px;color:var(--suave)">${brl(f.custoEmbalagem)} por embalagem de ${br(f.pesoEmbalagemKg, 0)} kg</div>` : ''}
       <div style="font-size:13px;margin-top:4px" class="${i === 0 ? '' : d >= 0 ? 'mais' : 'menos'}">${i === 0 ? 'referência' : sinal(d) + '/kg (' + (b0.custoKg ? br((f.custoKg / b0.custoKg - 1) * 100, 1) + '%' : '—') + ')'}</div>
@@ -353,7 +373,8 @@ document.querySelectorAll('.aba[data-v]').forEach((b) => { b.onclick = () => irP
 $('busca').addEventListener('input', (e) => { S.q = e.target.value; desenharLista(); });
 $('ordem').addEventListener('change', (e) => { S.ordem = e.target.value; desenharLista(); });
 document.addEventListener('click', (e) => {
-  const fa = e.target.closest('[data-fam]'); if (fa) { S.fam = fa.dataset.fam; desenharLista(); return; }
+  const ca = e.target.closest('[data-cart]'); if (ca) { S.cart = ca.dataset.cart; S.linha = 'Todas'; desenharLista(); return; }
+  const li = e.target.closest('[data-linha]'); if (li) { S.linha = li.dataset.linha; desenharLista(); return; }
   const ab = e.target.closest('[data-abrir]'); if (ab) { S.sel = ab.dataset.abrir; desenharLista(); if (innerWidth < 900) $('ficha').scrollIntoView({ behavior: 'smooth' }); return; }
   const ti = e.target.closest('[data-tirar]'); if (ti) { S.cmp = S.cmp.filter((k) => k !== ti.dataset.tirar); $('abaCmp').textContent = `Comparar (${S.cmp.length})`; desenharComparar(); }
 });
