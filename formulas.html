@@ -155,6 +155,8 @@ const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&':
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const br = (v, c) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const brl = (v, c) => 'R$ ' + br(v, c == null ? 2 : c);
+// embalagem(ns) da fórmula: lista nova (receita do T ou cadastro Cigam) ou, em pacote antigo, o peso da receita
+const embs = (f) => Array.isArray(f.embalagens) ? f.embalagens.filter((e) => e && e.kg > 0) : (f.pesoEmbalagemKg ? [{ kg: f.pesoEmbalagemKg, custo: f.custoEmbalagem }] : []);
 const sinal = (v, c) => (v >= 0 ? '+' : '−') + 'R$ ' + br(Math.abs(v), c == null ? 2 : c);
 const dataBR = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
 const quando = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
@@ -343,7 +345,7 @@ function desenharFicha() {
     <h2 style="margin:2px 0 6px;font-size:22px">${esc(f.produto)}</h2>
     <div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:#3A4552">
       <span>Custo <b class="num" style="font-size:19px;color:var(--texto)">${brl(f.custoKg)}/kg</b></span>
-      ${f.pesoEmbalagemKg ? `<span>Embalagem ${br(f.pesoEmbalagemKg, f.pesoEmbalagemKg % 1 ? 1 : 0)} kg: <b class="num" style="font-size:19px;color:var(--texto)">${brl(f.custoEmbalagem)}</b></span>` : '<span style="color:var(--suave)">sem peso de embalagem na receita</span>'}
+      ${embs(f).length ? embs(f).map((e) => `<span>Embalagem ${br(e.kg, e.kg % 1 ? 1 : 0)} kg: <b class="num" style="font-size:19px;color:var(--texto)">${brl(e.custo)}</b></span>`).join('') : '<span style="color:var(--suave)">sem embalagem cadastrada</span>'}
     </div>
     ${f.faltaPreco.length ? `<div class="av" style="margin-top:10px">⚠ Custo incompleto — sem preço no cadastro: ${f.faltaPreco.map(esc).join(', ')}</div>` : ''}
     <div class="secao">Onde está o custo</div>
@@ -363,7 +365,7 @@ function desenharComparar() {
   let h = `<div class="cmp">${C.map((f, i) => { const d = f.custoKg - b0.custoKg;
     return `<div class="card"><div class="r">${esc(origem(f))} · ${esc(rotuloT(f))}</div><div style="font-weight:700;margin:2px 0 6px">${esc(f.produto)}</div>
       <div class="num">${brl(f.custoKg)}<span style="font-size:13px;color:var(--suave)"> /kg</span></div>
-      ${f.pesoEmbalagemKg ? `<div style="font-size:13px;color:var(--suave)">${brl(f.custoEmbalagem)} por embalagem de ${br(f.pesoEmbalagemKg, 0)} kg</div>` : ''}
+      ${embs(f).map((e) => `<div style="font-size:13px;color:var(--suave)">${brl(e.custo)} por embalagem de ${br(e.kg, e.kg % 1 ? 1 : 0)} kg</div>`).join('')}
       <div style="font-size:13px;margin-top:4px" class="${i === 0 ? '' : d >= 0 ? 'mais' : 'menos'}">${i === 0 ? 'referência' : sinal(d) + '/kg (' + (b0.custoKg ? br((f.custoKg / b0.custoKg - 1) * 100, 1) + '%' : '—') + ')'}</div>
       ${f.faltaPreco.length ? '<div style="font-size:12px;color:var(--aviso);margin-top:4px">⚠ custo incompleto</div>' : ''}
       <button type="button" class="btn2" style="margin-top:8px" data-tirar="${esc(chaveF(f))}">Tirar</button></div>`; }).join('')}</div>`;
